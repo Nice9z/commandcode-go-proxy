@@ -123,7 +123,7 @@ CMD_CODE_TOKEN=user_你的API密钥 python3 proxy.py
 | `CMD_CODE_DEFAULT_MODEL` | `z-ai/glm-5.3-flash` | 客户端未指定模型时使用（Go 计划主力：1M 上下文 / $0.15/$0.50） |
 | `CMD_CODE_KEY` | 空 | 网关 key，客户端须以 `Bearer` 或 `?key=` 传入；**公网部署必设** |
 | `CMD_CODE_HOST` / `CMD_CODE_PORT` | `127.0.0.1` / `18787` | 监听地址/端口 |
-| `CMD_CODE_VERSION` | `1.53.1` | `x-command-code-version`（钉在已实现的协议形状上，勿盲目跟 npm 最新） |
+| `CMD_CODE_VERSION` | `1.96.2` | `x-command-code-version`（2026-12 起上游要求 ≥1.96.0，默认已对齐；钉在实测通过的版本上，勿盲目跟 npm 最新） |
 | `CMD_CODE_PROJECT_SLUG` | `cc-proxy` | `x-project-slug` 头 |
 | `CMD_CODE_DB` | 脚本旁 `cc_proxy_usage.db` | SQLite 用量库 |
 | `CMD_CODE_UPSTREAM` | `https://api.commandcode.ai` | 上游地址 |
@@ -159,8 +159,8 @@ CMD_CODE_TOKEN=user_你的API密钥 python3 proxy.py
 ## 防封措施
 
 - **首选 `cli` 传输**：请求由官方 CLI 本体发出，指纹、协议版本、信封形状天然一致，无需伪造
-- `http` 信封按官方 CLI 1.88.5 的实时抓包结果对齐：`system` 为带 `cache_control` 的分段数组、`threadId`、`memory: null`、`permissionMode`、`max_tokens` 默认 64000、`user-agent: cli`、`x-taste-learning: true`、`traceparent`
-- `http` 传输下协议版本钉在 **1.53.1**（与实现的 wire 形状自洽）——"自称最新版却说旧方言"比版本旧更可疑；升级前先核对 CLI 包再 bump
+- `http` 信封按官方 CLI 1.88.5 的实时抓包结果对齐（1.96.2 仍兼容）：`system` 为带 `cache_control` 的分段数组、`threadId`、`memory: null`、`permissionMode`、`max_tokens` 默认 64000、`user-agent: cli`、`x-taste-learning: true`、`traceparent`
+- `http` 传输下协议版本默认 **1.96.2**（2026-12 上游拒绝低于 1.96.0 的客户端，返回 `403 upgrade_required`；实测 1.96.2 + 现有信封在 deepseek-v4.1-flash / glm-5.3-flash 上均 200）——"自称最新版却说旧方言"比版本旧更可疑；再升级前先核对 CLI 包并实测再 bump
 - 每 key 稳定会话 + `x-project-slug` 头，对齐真实 CLI 流量形态
 - 当请求不包含系统提示词时发送空格占位，避免上游注入约 7.5K token 的默认提示词（避免额外消耗额度）
 - 在途并发上限（默认 4）：个人 CLI 使用不会同时打几十个请求
@@ -171,7 +171,7 @@ CMD_CODE_TOKEN=user_你的API密钥 python3 proxy.py
 ## 已知限制
 
 - 上游高峰期可能掐断连接：未吐字前自动重试已覆盖；吐字后中断会报 502
-- `x-command-code-version` 过旧被上游拒绝时，查当前 CLI 版本（`npm ls -g command-code`）后设 `CMD_CODE_VERSION` 重启
+- `x-command-code-version` 过旧被上游拒绝（`403 upgrade_required`）时：升级 CLI（`npm i -g command-code@latest`），再把 `CMD_CODE_VERSION` 设为新 CLI 版本（不设则用默认值），重启服务
 - Windows 下依赖 `curl.exe`（系统自带）；Linux/macOS 用系统 curl
 - Cloudflare 按 TLS 指纹拦截 python-urllib（403 error 1010），故上游请求经 curl 子进程发出
 

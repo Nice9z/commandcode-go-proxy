@@ -23,7 +23,7 @@ Env:
   CMD_CODE_KEY       gateway key clients must send as Bearer (SET ON VPS)
   CMD_CODE_HOST      listen host (default 127.0.0.1; 0.0.0.0 on VPS)
   CMD_CODE_PORT      listen port (default 18787)
-  CMD_CODE_VERSION   x-command-code-version header (default 1.53.1)
+  CMD_CODE_VERSION   x-command-code-version header (default 1.96.2)
   CMD_CODE_UPSTREAM  default https://api.commandcode.ai
   CMD_CODE_DB        sqlite path (default cc_proxy_usage.db next to script)
   CMD_CODE_CURL      curl binary (default auto)
@@ -61,8 +61,10 @@ Privacy / data flow (what leaves your machine):
     from the client) and is never written to disk or logs.
 
 Anti-ban measures (traffic shaped like the official CLI):
-  - protocol version pinned to the implemented wire shape (1.53.1); do not
-    blindly bump to npm latest (old dialect claiming new version is worse)
+  - protocol version pinned to the implemented wire shape (1.96.2, the minimum
+    upstream accepts since 2026-12; the 1.88.5 envelope still works with it).
+    Do not blindly bump to npm latest — old dialect claiming new version is
+    worse; bump only after re-testing
   - stable per-key session, x-project-slug header, empty-system space
     placeholder (prevents upstream injecting its ~7.5K-token default prompt)
   - in-flight concurrency cap; bounded transparent retry (2 tries, 400ms
@@ -92,7 +94,10 @@ PROXY_KEY = os.environ.get("CMD_CODE_KEY", "").strip()
 # whose wire SHAPE we implement, self-consistent. Do NOT blindly track npm latest -
 # claiming a new version with an old dialect is more suspicious than an old version.
 # Bump only after re-aligning the envelope from the CLI bundle.
-VERSION = os.environ.get("CMD_CODE_VERSION", "1.88.5")
+# 2026-12: upstream rejects anything below 1.96.0 with 403 upgrade_required;
+# 1.96.2 (current npm latest) works with the existing envelope, verified on
+# deepseek/deepseek-v4.1-flash and z-ai/glm-5.3-flash.
+VERSION = os.environ.get("CMD_CODE_VERSION", "1.96.2")
 PROJECT_SLUG = os.environ.get("CMD_CODE_PROJECT_SLUG", "opt-cc-go-proxy-work")
 # model used when the client does not specify one (Go-plan default)
 DEFAULT_MODEL = os.environ.get("CMD_CODE_DEFAULT_MODEL", "z-ai/glm-5.3-flash")
@@ -103,7 +108,7 @@ DB_PATH = os.environ.get("CMD_CODE_DB") or os.path.join(
 CURL = os.environ.get("CMD_CODE_CURL") or (
     shutil.which("curl.exe") or shutil.which("curl") or "curl")
 
-APP_VERSION = "0.3.3"          # keep in sync with the latest GitHub Release tag
+APP_VERSION = "0.3.4"          # keep in sync with the latest GitHub Release tag
 
 # common shorthand -> canonical model ids (Go plan). Keeps clients that
 # send bare names like "glm-5.3-flash" from 404-ing upstream.
@@ -366,7 +371,7 @@ def translate_body(openai_body, auth_header=""):
     # own ~7.5K-token default prompt (MAXeaglet/commandcode-proxy issue #17)
     _sys = "\n\n".join(p for p in system_parts if p) or " "
     params = {"model": openai_body.get("model", ""),
-              # CLI 1.88.5 sends system as typed parts with an ephemeral cache
+              # CLI 1.88.5+ (still valid on 1.96.2) sends system as typed parts with an ephemeral cache
               # breakpoint, not a bare string
               "system": [{"type": "text", "text": _sys,
                           "cache_control": {"type": "ephemeral"}}],
