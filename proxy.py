@@ -108,7 +108,7 @@ DB_PATH = os.environ.get("CMD_CODE_DB") or os.path.join(
 CURL = os.environ.get("CMD_CODE_CURL") or (
     shutil.which("curl.exe") or shutil.which("curl") or "curl")
 
-APP_VERSION = "0.3.4"          # keep in sync with the latest GitHub Release tag
+APP_VERSION = "0.3.5"          # keep in sync with the latest GitHub Release tag
 
 # common shorthand -> canonical model ids (Go plan). Keeps clients that
 # send bare names like "glm-5.3-flash" from 404-ing upstream.
@@ -458,7 +458,10 @@ def ndjson_lines(proc):
     """Unbounded NDJSON reader over the curl stdout pipe."""
     buf = b""
     while True:
-        chunk = proc.stdout.read(65536)
+        # read1(): return whatever is on the pipe now. read(65536) on a BufferedReader
+        # blocks until 64KB or EOF, which buffered the whole upstream answer and made
+        # streaming clients see everything at once at the end.
+        chunk = proc.stdout.read1(65536)
         if not chunk:
             break
         buf += chunk
