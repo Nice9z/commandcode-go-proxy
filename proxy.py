@@ -108,7 +108,7 @@ DB_PATH = os.environ.get("CMD_CODE_DB") or os.path.join(
 CURL = os.environ.get("CMD_CODE_CURL") or (
     shutil.which("curl.exe") or shutil.which("curl") or "curl")
 
-APP_VERSION = "0.3.5"          # keep in sync with the latest GitHub Release tag
+APP_VERSION = "0.3.6"          # keep in sync with the latest GitHub Release tag
 
 # common shorthand -> canonical model ids (Go plan). Keeps clients that
 # send bare names like "glm-5.3-flash" from 404-ing upstream.
@@ -932,265 +932,391 @@ REC = Recorder()
 
 # --------------------------------------------------------------------- server
 DASHBOARD_HTML = """<!doctype html>
-<html lang="zh"><head><meta charset="utf-8">
+<html lang="zh-CN" data-color-scheme="light">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
 <title>Command Code 看板</title>
 <style>
 :root{
-  --md-primary:#6750A4;--md-on-primary:#fff;--md-primary-c:#EADDFF;
-  --md-surface:#FEF7FF;--md-surface-c:#F3EDF7;--md-bg:#F7F2FA;
-  --md-on:#1D1B20;--md-on-var:#49454F;--md-outline:#CAC4D0;
-  --md-ok:#386A20;--md-ok-c:#B7F397;--md-err:#B3261E;--md-err-c:#F9DEDC;
-  --md-radius:16px;
-}
-[data-theme="dark"]{
-  --md-primary:#D0BCFF;--md-on-primary:#381E72;--md-primary-c:#4F378B;
-  --md-surface:#1D1B20;--md-surface-c:#28242C;--md-bg:#141218;
-  --md-on:#E6E0E9;--md-on-var:#CAC4D0;--md-outline:#49454F;
-  --md-ok:#A6D385;--md-ok-c:#284C19;--md-err:#F2B8B5;--md-err-c:#601410;
+  --bg:#ffffff;
+  --card:#ffffff;
+  --label:#1c1c1e;
+  --label-2:rgba(60,60,67,.62);
+  --label-3:rgba(60,60,67,.46);
+  --separator:rgba(60,60,67,.14);
+  --fill:rgba(118,118,128,.12);
+  --fill-2:rgba(118,118,128,.08);
+  --blue:#007aff;
+  --green:#248a3d;
+  --green-bright:#34c759;
+  --red:#d70015;
+  --orange:#c93400;
+  --radius:12px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--md-bg);color:var(--md-on);
-  font:15px/1.5 "Roboto","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-  padding:16px;max-width:1200px;margin:0 auto;
-  transition:background .25s,color .25s}
-.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
-.top h1{font-size:22px;font-weight:500;letter-spacing:.2px}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--md-ok);
-  display:inline-block;flex-shrink:0}
-.dot.err{background:var(--md-err)}
-#sub{color:var(--md-on-var);font-size:13px}
-.spacer{flex:1}
-.iconbtn{background:var(--md-surface-c);border:none;color:var(--md-on);
-  width:44px;height:44px;border-radius:50%;cursor:pointer;display:flex;
-  align-items:center;justify-content:center;transition:transform .15s}
-.iconbtn:hover{transform:scale(1.08)}
-.iconbtn svg{width:22px;height:22px}
-.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
-.controls button{background:var(--md-surface-c);color:var(--md-on);
-  border:1px solid transparent;border-radius:20px;padding:8px 16px;
-  cursor:pointer;font-size:13.5px;transition:all .2s}
-.controls button.on{background:var(--md-primary);color:var(--md-on-primary)}
-.controls label{color:var(--md-on-var);font-size:13px;display:flex;
-  gap:6px;align-items:center;margin-left:auto}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));
-  gap:10px;margin-bottom:20px}
-.kpi{background:var(--md-surface);border-radius:var(--md-radius);
-  padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.kpi .l{color:var(--md-on-var);font-size:12px;margin-bottom:4px}
-.kpi .v{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
-.kpi .v.ok{color:var(--md-ok)}.kpi .v.ac{color:var(--md-primary)}
-h2{font-size:15px;font-weight:500;color:var(--md-on-var);
-  margin:4px 0 10px}
-.card{background:var(--md-surface);border-radius:var(--md-radius);
-  box-shadow:0 1px 3px rgba(0,0,0,.12);margin-bottom:20px;
-  overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px}
-th,td{padding:11px 14px;text-align:left;white-space:nowrap}
-th{color:var(--md-on-var);font-weight:500;font-size:12.5px;
-  border-bottom:1px solid var(--md-outline)}
-td{border-bottom:1px solid var(--md-surface-c)}
-tr:last-child td{border-bottom:none}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);
+  color:var(--label);
+  font:15px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding:28px 20px 44px;
+}
+.wrap{max-width:1120px;margin:0 auto}
+/* ---------- header ---------- */
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
+.top h1{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:.01em}
+.statusline{display:flex;align-items:center;gap:7px;margin-top:8px;color:var(--label-2);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#c7c7cc;flex:none}
+.dot.ok{background:var(--green-bright)}
+.dot.err{background:#ff3b30}
+.status-sep{color:var(--label-3)}
+.top-actions{display:flex;gap:8px;flex:none;padding-top:6px}
+.btn-ghost{
+  display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:100px;
+  border:1px solid var(--separator);background:var(--card);color:var(--label);
+  font:500 13.5px/1 inherit;text-decoration:none;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn-ghost:active{background:var(--fill-2)}
+.btn-ghost:hover{border-color:rgba(60,60,67,.28)}
+/* ---------- toolbar: segmented control + switch ---------- */
+.toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.segmented{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px;gap:1px}
+.segmented button{
+  border:0;background:transparent;color:var(--label);
+  font:500 13px/1 inherit;padding:7px 14px;border-radius:7px;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;white-space:nowrap;
+}
+.segmented button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--label-2);cursor:pointer;user-select:none}
+.switch input{position:absolute;opacity:0;pointer-events:none}
+.switch .track{width:41px;height:25px;border-radius:100px;background:var(--fill);position:relative;transition:background .2s;flex:none}
+.switch .knob{position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.switch input:checked + .track{background:var(--green-bright)}
+.switch input:checked + .track .knob{transform:translateX(16px)}
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:30px}
+.kpi{background:var(--card);border:1px solid var(--separator);border-radius:var(--radius);padding:14px 16px 13px}
+.kpi-label{font-size:12.5px;color:var(--label-2);margin-bottom:5px}
+.kpi-value{font-size:26px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi-value.ok{color:var(--green)}
+.kpi-value.warn{color:var(--orange)}
+.kpi-value.bad{color:var(--red)}
+.kpi-sub{font-size:12px;color:var(--label-3);margin-top:3px;min-height:15px}
+/* ---------- sections & tables ---------- */
+section{margin-bottom:28px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 8px}
+.section-head h2{font-size:19px;font-weight:650;letter-spacing:.005em}
+.section-head .hint{font-size:12.5px;color:var(--label-3)}
+.card{background:var(--card);border:1px solid var(--separator);border-radius:var(--radius);overflow:hidden}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+th,td{padding:11px 14px;text-align:left;white-space:nowrap;vertical-align:middle}
+th{font-size:12px;font-weight:600;color:var(--label-2);border-bottom:1px solid var(--separator);background:#fbfbfc}
+td{border-bottom:1px solid var(--separator)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(0,122,255,.035)}
 th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
-.st{display:inline-flex;align-items:center;gap:5px;font-weight:500}
-.st.ok{color:var(--md-ok)}.st.bad{color:var(--md-err)}
-.errtx{color:var(--md-err);font-size:12.5px;max-width:260px;
-  overflow:hidden;text-overflow:ellipsis}
-.muted{color:var(--md-on-var)}
-.foot{color:var(--md-on-var);font-size:12.5px;padding:8px 4px 24px;
-  display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
-.foot a{color:var(--md-primary);text-decoration:none;display:inline-flex;
-  align-items:center;gap:6px}
-#login{position:fixed;inset:0;background:var(--md-bg);display:none;
-  align-items:center;justify-content:center;z-index:99}
-#login .card{background:var(--md-surface);border-radius:28px;
-  padding:36px 32px;width:340px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.25)}
-#login h3{font-size:20px;font-weight:500;margin-bottom:8px}
-#login p{color:var(--md-on-var);font-size:13px;margin-bottom:20px;line-height:1.6}
-#login code{background:var(--md-surface-c);border-radius:4px;padding:1px 5px;
-  font-size:11.5px}
-#login input{width:100%;background:var(--md-surface-c);border:none;
-  border-bottom:2px solid var(--md-outline);color:var(--md-on);
-  border-radius:8px 8px 0 0;padding:12px 14px;font-size:15px;outline:none}
-#login input:focus{border-bottom-color:var(--md-primary)}
-#login .err{color:var(--md-err);font-size:12.5px;margin-top:10px;min-height:18px}
-#login button{width:100%;margin-top:12px;background:var(--md-primary);
-  color:var(--md-on-primary);border:none;border-radius:100px;padding:13px;
-  font-size:14.5px;font-weight:500;cursor:pointer;letter-spacing:.3px}
-@media(max-width:640px){
-  body{padding:12px}
-  .top h1{font-size:18px}
-  .kpis{grid-template-columns:repeat(2,1fr)}
-  .kpi .v{font-size:19px}
-  .controls label{margin-left:0}
+td.mono{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+td.danger{color:var(--red);font-weight:600}
+td.muted{color:var(--label-2)}
+td.err{color:var(--red);max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--label-3);text-align:center;padding:26px 14px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:13px}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.badge.ok{color:var(--green)}
+.badge.bad{color:var(--red)}
+/* ---------- footer ---------- */
+footer{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;color:var(--label-3);font-size:12.5px;padding:4px 2px 0}
+footer code{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--label-2);background:var(--fill-2);border-radius:5px;padding:1px 5px}
+footer a{color:var(--blue);text-decoration:none}
+footer a:hover{text-decoration:underline}
+/* ---------- login ---------- */
+#login{
+  position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;
+  padding:20px;background:rgba(255,255,255,.86);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
 }
-@media(prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--md-primary:#D0BCFF;--md-on-primary:#381E72;
-    --md-primary-c:#4F378B;--md-surface:#1D1B20;--md-surface-c:#28242C;
-    --md-bg:#141218;--md-on:#E6E0E9;--md-on-var:#CAC4D0;--md-outline:#49454F;
-    --md-ok:#A6D385;--md-ok-c:#284C19;--md-err:#F2B8B5;--md-err-c:#601410}
+.login-card{
+  width:380px;max-width:100%;background:#fff;border:1px solid var(--separator);
+  border-radius:20px;padding:32px 28px 28px;box-shadow:0 24px 60px rgba(0,0,0,.14),0 2px 8px rgba(0,0,0,.05);
 }
-</style></head><body>
-<div class="top">
-  <span class="dot" id="dot"></span>
-  <h1>Command Code 看板</h1>
-  <span id="sub" class="muted">连接中…</span>
-  <span class="spacer"></span>
-  <button class="iconbtn" id="theme" title="切换深浅色">
-    <svg id="themeIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
-  </button>
-  <a class="iconbtn" href="https://github.com/Nice9z/commandcode-go-proxy"
-     target="_blank" rel="noopener" title="GitHub 仓库">
-    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-  </a>
+.login-card h2{font-size:22px;font-weight:700;margin-bottom:8px}
+.login-card p{font-size:13.5px;color:var(--label-2);line-height:1.6;margin-bottom:20px}
+.login-card code{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--fill-2);border-radius:5px;padding:1px 5px}
+#lkey{
+  width:100%;height:44px;border-radius:10px;border:1px solid rgba(60,60,67,.22);
+  padding:0 13px;font:15px inherit;color:var(--label);background:#fff;outline:none;
+}
+#lkey:focus{border-color:var(--blue);box-shadow:0 0 0 3.5px rgba(0,122,255,.22)}
+.login-err{color:var(--red);font-size:12.5px;min-height:18px;margin:8px 2px 10px}
+.btn-primary{
+  width:100%;height:44px;border:0;border-radius:10px;background:var(--blue);color:#fff;
+  font:600 15px/1 inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.btn-primary:active{opacity:.82}
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .kpi-value{font-size:22px}
+}
+@media (max-width:720px){
+  body{padding:20px 14px 36px}
+  .top h1{font-size:27px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-value{font-size:24px}
+  .top-actions{padding-top:2px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Command Code 看板</h1>
+      <div class="statusline">
+        <span class="dot" id="dot"></span>
+        <span id="status">连接中…</span>
+        <span class="status-sep">·</span>
+        <span id="updated">尚未更新</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn-ghost" id="refresh" type="button">刷新</button>
+      <a class="btn-ghost" href="https://github.com/Nice9z/commandcode-go-proxy" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="segmented" id="ranges" role="tablist" aria-label="时间范围">
+      <button type="button" data-r="today">今天</button>
+      <button type="button" data-r="24h">24 小时</button>
+      <button type="button" data-r="7d">7 天</button>
+      <button type="button" data-r="month">本月</button>
+      <button type="button" data-r="lastmonth">上月</button>
+      <button type="button" data-r="all" class="on">全部</button>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="auto" checked>
+      <span class="track"><span class="knob"></span></span>
+      <span>自动刷新 · 5 秒</span>
+    </label>
+  </div>
+
+  <section class="kpis" id="kpis" aria-live="polite"></section>
+
+  <section>
+    <div class="section-head">
+      <h2>按模型</h2>
+      <span class="hint">按请求数从多到少</span>
+    </div>
+    <div class="card table-scroll">
+      <table id="models">
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th class="num">请求</th>
+            <th class="num">失败</th>
+            <th class="num">输入</th>
+            <th class="num">输出</th>
+            <th class="num">缓存命中</th>
+            <th class="num">推理</th>
+            <th class="num">成本</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>最近请求</h2>
+      <span class="hint">最新 50 条</span>
+    </div>
+    <div class="card table-scroll">
+      <table id="recent">
+        <thead>
+          <tr>
+            <th>时间</th>
+            <th>模型</th>
+            <th>状态</th>
+            <th>通道</th>
+            <th class="num">输入</th>
+            <th class="num">输出</th>
+            <th class="num">缓存</th>
+            <th class="num">延迟</th>
+            <th>错误</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>接口 <code>/v1/chat/completions</code>（OpenAI 兼容）</span>
+    <span>版本 v__APP_VERSION__</span>
+    <span>更新时间 <span id="foot-upd">-</span></span>
+    <a href="https://github.com/Nice9z/commandcode-go-proxy" target="_blank" rel="noopener">GitHub 仓库</a>
+  </footer>
 </div>
-<div class="controls">
-  <button data-r="today">今天</button>
-  <button data-r="24h">24小时</button>
-  <button data-r="7d">7天</button>
-  <button data-r="month">本月</button>
-  <button data-r="lastmonth">上月</button>
-  <button data-r="all" class="on">全部</button>
-  <label><input type="checkbox" id="auto" checked> 自动刷新(5s)</label>
-</div>
-<div class="kpis" id="kpis"></div>
-<h2>按模型</h2>
-<div class="card"><table id="models"><thead><tr>
-<th>模型</th><th class="num">请求</th><th class="num">成功</th>
-<th class="num">失败</th><th class="num">输入</th><th class="num">输出</th>
-<th class="num">缓存读</th><th class="num">命中率</th><th class="num">推理</th>
-<th class="num">成本 USD</th>
-</tr></thead><tbody></tbody></table></div>
-<h2>最近请求</h2>
-<div class="card"><table id="recent"><thead><tr>
-<th>时间</th><th>模型</th><th>通道</th><th>状态</th><th class="num">输入</th>
-<th class="num">输出</th><th class="num">缓存</th><th class="num">推理</th>
-<th class="num">成本 USD</th><th class="num">延迟</th><th>错误</th>
-</tr></thead><tbody></tbody></table></div>
-<div class="foot">
-  <span>接口 <code>/v1/chat/completions</code>（OpenAI 兼容）</span>
-  <span>更新时间 <span id="upd">-</span></span>
-  <span>版本 v__APP_VERSION__</span>
-  <a href="https://github.com/Nice9z/commandcode-go-proxy" target="_blank">GitHub 仓库</a>
-</div>
-<script>
-/* theme */
-(function(){
-  const saved=localStorage.getItem('cc_theme');
-  if(saved)document.documentElement.setAttribute('data-theme',saved);
-})();
-document.getElementById('theme').onclick=()=>{
-  const cur=document.documentElement.getAttribute('data-theme')||
-    (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
-  const next=cur==='dark'?'light':'dark';
-  document.documentElement.setAttribute('data-theme',next);
-  localStorage.setItem('cc_theme',next);
-  paintTheme();
-};
-function paintTheme(){
-  const dark=(document.documentElement.getAttribute('data-theme')||
-    (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';
-  document.getElementById('themeIcon').innerHTML=dark
-    ?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>'
-    :'<path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>';
-}
-paintTheme();
-/* data */
-let RANGE='all';
-const $=s=>document.querySelector(s);
-function authHeaders(){const k=localStorage.getItem('cc_key');
-  return k?{'Authorization':'Bearer '+k}:{}}
-function fmtN(n){if(n==null||n===undefined)return'-';if(n>=1e6)return(n/1e6).toFixed(1)+'M';
-  if(n>=1e4)return(n/1e3).toFixed(1)+'k';return n.toLocaleString()}
-function fmtC(c){if(c==null)return'-';if(c===0)return'0';
-  return'$'+parseFloat(c.toFixed(6)).toString()}
-function kpi(l,v,cls){return '<div class="kpi"><div class="l">'+l+'</div>'+
-  '<div class="v '+(cls||'')+'">'+v+'</div></div>'}
-function esc(s){return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
-async function load(){
-  try{
-    let s=await fetch('/api/stats?range='+RANGE,{headers:authHeaders()});
-    if(s.status===401){
-      document.getElementById('login').style.display='flex';
-      document.getElementById('lerr').textContent='密码不正确，请重新输入';
-      $('#dot').className='dot err';$('#sub').textContent='未授权';
-      return;
-    }
-    s=await s.json();
-    const r=await fetch('/api/recent?limit=50',{headers:authHeaders()}).then(x=>x.json());
-    $('#dot').className='dot';
-    $('#sub').textContent='运行中';
-    const sr=(s.success||0)+(s.errors||0);
-    const rate=sr?Math.round(100*s.success/sr):100;
-    $('#kpis').innerHTML=
-      kpi('请求数',fmtN(s.requests))+
-      kpi('成功率',rate+'%','ok')+
-      kpi('输入 tokens',fmtN(s.input_tokens))+
-      kpi('输出 tokens',fmtN(s.output_tokens),'ac')+
-      kpi('缓存命中率',s.cache_hit_rate==null?'-':s.cache_hit_rate+'%','ok')+
-      kpi('推理 tokens',fmtN(s.reasoning_tokens))+
-      kpi('平均延迟',(s.avg_latency_ms||0)+' ms');
-    $('#models tbody').innerHTML=(s.models||[]).map(m=>
-      '<tr><td>'+esc(m.model)+'</td><td class="num">'+m.requests+'</td>'+
-      '<td class="num" style="color:var(--md-ok)">'+m.success+'</td>'+
-      '<td class="num" style="color:'+(m.errors?'var(--md-err)':'inherit')+'">'+m.errors+'</td>'+
-      '<td class="num">'+fmtN(m.input)+'</td><td class="num">'+fmtN(m.output)+'</td>'+
-      '<td class="num">'+fmtN(m.cached)+'</td>'+
-      '<td class="num">'+(m.cache_hit_rate==null?'-':m.cache_hit_rate+'%')+'</td>'+
-      '<td class="num">'+fmtN(m.reasoning)+'</td>'+
-      '<td class="num">'+fmtC(m.cost_usd)+'</td></tr>').join('')
-      ||'<tr><td colspan="10" class="muted">暂无数据</td></tr>';
-    $('#recent tbody').innerHTML=(r.rows||[]).map(x=>{
-      const d=new Date(x.ts*1000);
-      const st=x.status<400?'<span class="st ok">✓ '+x.status+'</span>'
-        :'<span class="st bad">✗ '+x.status+'</span>';
-      return '<tr><td class="muted">'+d.toLocaleString('zh-CN',{hour12:false})+'</td>'+
-      '<td>'+esc(x.model)+'</td>'+
-      '<td class="muted">'+(x.transport==='cli'?'CLI':'HTTP')+'</td><td>'+st+'</td>'+
-      '<td class="num">'+fmtN(x.input)+'</td><td class="num">'+fmtN(x.output)+'</td>'+
-      '<td class="num">'+fmtN(x.cached)+'</td><td class="num">'+fmtN(x.reasoning)+'</td>'+
-      '<td class="num">'+fmtC(x.cost_usd)+'</td>'+
-      '<td class="num muted">'+(x.latency_ms==null?'-':x.latency_ms+'ms')+'</td>'+
-      '<td class="errtx" title="'+esc(x.error)+'">'+esc(x.error||'')+'</td>'+
-      '</tr>'}).join('')
-      ||'<tr><td colspan="11" class="muted">暂无请求</td></tr>';
-    $('#upd').textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false});
-  }catch(e){
-    $('#dot').className='dot err';$('#sub').textContent='连接失败';
-  }
-}
-document.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('button[data-r]').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');RANGE=b.dataset.r;load();});
-setInterval(()=>{if($('#auto').checked && document.getElementById('login').style.display!=='flex')load()},5000);
-window.addEventListener('DOMContentLoaded',()=>{
-  if(!localStorage.getItem('cc_key')){
-    document.getElementById('login').style.display='flex';
-    setTimeout(()=>document.getElementById('lkey').focus(),50);
-  }else{load();}
-});
-document.getElementById('lkey').addEventListener('keydown',e=>{
-  if(e.key==='Enter')doLogin();});
-function doLogin(){
-  const k=document.getElementById('lkey').value.trim();
-  if(!k){document.getElementById('lerr').textContent='请输入网关密码';return;}
-  localStorage.setItem('cc_key',k);
-  document.getElementById('login').style.display='none';
-  document.getElementById('lerr').textContent='';
-  load();
-}
-</script>
-<div id="login" style="display:none">
-  <div class="card">
-    <h3>Command Code 看板</h3>
-    <p>此面板需要网关密码。在服务器上执行
-    <code>cat /etc/cc-go-proxy.env</code> 查看 <code>CMD_CODE_KEY=</code> 后面的值。</p>
-    <input type="password" id="lkey" placeholder="输入网关密码" autocomplete="off">
-    <div class="err" id="lerr"></div>
-    <button onclick="doLogin()">进入面板</button>
+
+<div id="login">
+  <div class="login-card" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <h2 id="login-title">需要网关密码</h2>
+    <p>输入服务器 <code>/etc/cc-go-proxy.env</code> 里 <code>CMD_CODE_KEY</code> 的值。<br>密码只保存在本机浏览器。</p>
+    <input type="password" id="lkey" placeholder="网关密码" autocomplete="off" spellcheck="false">
+    <div class="login-err" id="lerr"></div>
+    <button type="button" class="btn-primary" id="login-btn">进入面板</button>
   </div>
 </div>
-</body></html>"""
+
+<script>
+(function(){
+  var RANGE = 'all';
+  function $(s){ return document.querySelector(s); }
+
+  function authHeaders(){
+    var k = localStorage.getItem('cc_key');
+    return k ? {'Authorization':'Bearer ' + k} : {};
+  }
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function fmtN(n){
+    if (n == null) return '-';
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (n >= 1e4) return (n / 1e3).toFixed(1) + 'k';
+    return Number(n).toLocaleString();
+  }
+  function fmtC(c){
+    if (c == null) return '-';
+    if (c === 0) return '$0';
+    return '$' + parseFloat(c.toFixed(6)).toString();
+  }
+  function setStatus(kind, text){
+    var dot = $('#dot');
+    dot.className = 'dot' + (kind === 'ok' ? ' ok' : kind === 'error' ? ' err' : '');
+    $('#status').textContent = text;
+  }
+  function kpi(label, value, cls, sub){
+    return '<div class="kpi"><div class="kpi-label">' + esc(label) + '</div>' +
+      '<div class="kpi-value ' + (cls || '') + '">' + value + '</div>' +
+      '<div class="kpi-sub">' + esc(sub || '') + '</div></div>';
+  }
+
+  async function load(){
+    try {
+      var resp = await fetch('/api/stats?range=' + encodeURIComponent(RANGE), {headers: authHeaders()});
+      if (resp.status === 401) {
+        setStatus('error', '未授权');
+        showLogin('密码不正确，请重新输入');
+        return;
+      }
+      var s = await resp.json();
+      var r = await fetch('/api/recent?limit=50', {headers: authHeaders()}).then(function(x){ return x.json(); });
+
+      var total = (s.success || 0) + (s.errors || 0);
+      var rate = total ? Math.round(100 * s.success / total) : 100;
+      var rateCls = rate >= 99 ? 'ok' : rate >= 90 ? 'warn' : 'bad';
+
+      $('#kpis').innerHTML =
+        kpi('请求数', fmtN(s.requests) || '0') +
+        kpi('成功率', rate + '%', rateCls, total ? ('失败 ' + (s.errors || 0) + ' 次') : '') +
+        kpi('平均延迟', (s.avg_latency_ms || 0) + ' ms') +
+        kpi('总成本', fmtC(s.cost_usd)) +
+        kpi('输入 tokens', fmtN(s.input_tokens)) +
+        kpi('输出 tokens', fmtN(s.output_tokens)) +
+        kpi('缓存命中率', s.cache_hit_rate == null ? '-' : s.cache_hit_rate + '%') +
+        kpi('推理 tokens', fmtN(s.reasoning_tokens));
+
+      $('#models tbody').innerHTML = (s.models || []).map(function(m){
+        return '<tr>' +
+          '<td class="mono">' + esc(m.model) + '</td>' +
+          '<td class="num">' + fmtN(m.requests) + '</td>' +
+          '<td class="num ' + (m.errors ? 'danger' : 'muted') + '">' + fmtN(m.errors) + '</td>' +
+          '<td class="num">' + fmtN(m.input) + '</td>' +
+          '<td class="num">' + fmtN(m.output) + '</td>' +
+          '<td class="num">' + (m.cache_hit_rate == null ? '-' : m.cache_hit_rate + '%') + '</td>' +
+          '<td class="num">' + fmtN(m.reasoning) + '</td>' +
+          '<td class="num">' + fmtC(m.cost_usd) + '</td>' +
+          '</tr>';
+      }).join('') || '<tr><td colspan="8" class="empty">暂无数据</td></tr>';
+
+      $('#recent tbody').innerHTML = (r.rows || []).map(function(x){
+        var t = new Date(x.ts * 1000).toLocaleString('zh-CN', {hour12: false});
+        var ok = x.status < 400;
+        return '<tr>' +
+          '<td class="muted">' + esc(t) + '</td>' +
+          '<td class="mono">' + esc(x.model) + '</td>' +
+          '<td><span class="badge ' + (ok ? 'ok' : 'bad') + '">' + esc(x.status) + '</span></td>' +
+          '<td class="muted">' + (x.transport === 'cli' ? 'CLI' : 'HTTP') + '</td>' +
+          '<td class="num">' + fmtN(x.input) + '</td>' +
+          '<td class="num">' + fmtN(x.output) + '</td>' +
+          '<td class="num">' + fmtN(x.cached) + '</td>' +
+          '<td class="num muted">' + (x.latency_ms == null ? '-' : x.latency_ms + ' ms') + '</td>' +
+          '<td class="err" title="' + esc(x.error) + '">' + esc(x.error || '') + '</td>' +
+          '</tr>';
+      }).join('') || '<tr><td colspan="9" class="empty">暂无请求</td></tr>';
+
+      var now = new Date().toLocaleTimeString('zh-CN', {hour12: false});
+      $('#updated').textContent = '更新于 ' + now;
+      $('#foot-upd').textContent = now;
+      setStatus('ok', '运行中');
+    } catch (e) {
+      setStatus('error', '连接失败');
+    }
+  }
+
+  function showLogin(msg){
+    $('#login').style.display = 'flex';
+    $('#lerr').textContent = msg || '';
+    setTimeout(function(){ $('#lkey').focus(); }, 40);
+  }
+  function hideLogin(){
+    $('#login').style.display = 'none';
+    $('#lerr').textContent = '';
+  }
+  function doLogin(){
+    var k = $('#lkey').value.trim();
+    if (!k) { $('#lerr').textContent = '请输入网关密码'; return; }
+    localStorage.setItem('cc_key', k);
+    hideLogin();
+    load();
+  }
+
+  document.querySelectorAll('#ranges button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#ranges button').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      RANGE = b.dataset.r;
+      load();
+    });
+  });
+  $('#refresh').addEventListener('click', load);
+  $('#login-btn').addEventListener('click', doLogin);
+  $('#lkey').addEventListener('keydown', function(e){ if (e.key === 'Enter') doLogin(); });
+  setInterval(function(){
+    if ($('#auto').checked && $('#login').style.display !== 'flex') load();
+  }, 5000);
+  document.addEventListener('DOMContentLoaded', function(){
+    if (!localStorage.getItem('cc_key')) showLogin('');
+    else load();
+  });
+  if (document.readyState !== 'loading') {
+    if (!localStorage.getItem('cc_key')) showLogin('');
+    else load();
+  }
+})();
+</script>
+</body>
+</html>
+"""
 
 
 def _chain_first(first, gen):
